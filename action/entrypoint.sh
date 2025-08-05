@@ -71,6 +71,13 @@ if [ "$INPUT_COMMIT" = 'true' ]; then
     echo "::debug::Using committer name: ${COMMITTER_NAME}"
     echo "::debug::Using committer email: ${COMMITTER_EMAIL}"
 
+    # Configure git globally when using custom committer (GitHub App bypass)
+    if [ -n "$INPUT_COMMITTER_USERNAME" ]; then
+        git config --global user.name "${COMMITTER_NAME}"
+        git config --global user.email "${COMMITTER_EMAIL}"
+        echo "::debug::Configured git globally for GitHub App bypass"
+    fi
+
     set -x
     if [ "$INPUT_PULL_REQUEST" = 'true' ]; then
         # Create a branch for pull request
@@ -90,8 +97,10 @@ if [ "$INPUT_COMMIT" = 'true' ]; then
     if [ "$INPUT_PUSH" = 'true' ] || [ "$INPUT_PULL_REQUEST" = 'true' ]; then
         # Use the GitHub App token for authentication if custom committer is specified
         if [ -n "$INPUT_COMMITTER_USERNAME" ]; then
+            echo "::debug::Using GitHub App token authentication for bypass"
             git push --force "https://x-access-token:${INPUT_GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
         else
+            echo "::debug::Using standard GitHub Actor authentication"
             git push --force "https://${GITHUB_ACTOR}:${INPUT_GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
         fi
     fi

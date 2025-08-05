@@ -49,6 +49,19 @@ Automation with [GitHub Actions][gh-actions] is also offered. Please read
     github_token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
+For repositories with strict rulesets, you can use a GitHub App to bypass restrictions:
+
+```yaml
+- uses: rhysd/changelog-from-release/action@v3
+  with:
+    file: CHANGELOG.md
+    github_token: ${{ steps.app-token.outputs.token }}
+    committer_username: ${{ steps.app-token.outputs.app-slug }}[bot]
+    committer_email: ${{ steps.get-user-id.outputs.user-id }}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com
+```
+
+See the [action's README](./action/README.md) for complete setup instructions.
+
 
 ## FAQ
 

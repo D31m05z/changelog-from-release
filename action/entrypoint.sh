@@ -32,6 +32,8 @@ echo "::debug::Commit summary template: '${INPUT_COMMIT_SUMMARY_TEMPLATE}'"
 echo "::debug::Command arguments: '${INPUT_ARGS}'"
 echo "::debug::Header: '${INPUT_HEADER}'"
 echo "::debug::Footer: '${INPUT_FOOTER}'"
+echo "::debug::Committer username: '${INPUT_COMMITTER_USERNAME}'"
+echo "::debug::Committer email: '${INPUT_COMMITTER_EMAIL}'"
 
 echo "changelog-from-release version: $(/changelog-from-release -v)"
 
@@ -54,6 +56,21 @@ if [ "$INPUT_COMMIT" = 'true' ]; then
         COMMIT_SUMMARY="$(printf "$INPUT_COMMIT_SUMMARY_TEMPLATE" "$INPUT_VERSION")"
     fi
 
+    # Set committer name and email (supports GitHub App bypass)
+    COMMITTER_NAME="${GITHUB_ACTOR}"
+    COMMITTER_EMAIL="${GITHUB_ACTOR}@users.noreply.github.com"
+
+    if [ -n "$INPUT_COMMITTER_USERNAME" ]; then
+        COMMITTER_NAME="$INPUT_COMMITTER_USERNAME"
+    fi
+
+    if [ -n "$INPUT_COMMITTER_EMAIL" ]; then
+        COMMITTER_EMAIL="$INPUT_COMMITTER_EMAIL"
+    fi
+
+    echo "::debug::Using committer name: ${COMMITTER_NAME}"
+    echo "::debug::Using committer email: ${COMMITTER_EMAIL}"
+
     set -x
     if [ "$INPUT_PULL_REQUEST" = 'true' ]; then
         # Create a branch for pull request
@@ -62,8 +79,8 @@ if [ "$INPUT_COMMIT" = 'true' ]; then
 
     git add "${INPUT_FILE}"
     git \
-        -c "user.name=${GITHUB_ACTOR}" \
-        -c "user.email=${GITHUB_ACTOR}@users.noreply.github.com" \
+        -c "user.name=${COMMITTER_NAME}" \
+        -c "user.email=${COMMITTER_EMAIL}" \
         commit -m "${COMMIT_SUMMARY}
 
     This commit was created by changelog-from-release in '${GITHUB_WORKFLOW}' CI workflow"
@@ -71,7 +88,12 @@ if [ "$INPUT_COMMIT" = 'true' ]; then
     git show
 
     if [ "$INPUT_PUSH" = 'true' ] || [ "$INPUT_PULL_REQUEST" = 'true' ]; then
-        git push --force "https://${GITHUB_ACTOR}:${INPUT_GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+        # Use the GitHub App token for authentication if custom committer is specified
+        if [ -n "$INPUT_COMMITTER_USERNAME" ]; then
+            git push --force "https://x-access-token:${INPUT_GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+        else
+            git push --force "https://${GITHUB_ACTOR}:${INPUT_GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+        fi
     fi
     if [ "$INPUT_PULL_REQUEST" = 'true' ]; then
         echo "${INPUT_GITHUB_TOKEN}" | gh auth login --with-token

@@ -42,6 +42,16 @@ inputs:
   footer:
     description: Template inserted after a generated changelog
     required: false
+  committer_username:
+    description: >
+      Custom committer username for git commits. This is useful when using a GitHub App token
+      to bypass repository rulesets. Use the GitHub App slug followed by [bot] (e.g., 'my-app[bot]').
+    required: false
+  committer_email:
+    description: >
+      Custom committer email for git commits. This is useful when using a GitHub App token
+      to bypass repository rulesets. Use the format: '{user-id}+{app-slug}[bot]@users.noreply.github.com'.
+    required: false
 
 runs:
   using: docker

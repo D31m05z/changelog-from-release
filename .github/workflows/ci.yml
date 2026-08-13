@@ -22,10 +22,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     if: "!contains(github.event.head_commit.message, 'bump up version:')"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version: '>=1.22.0'
+          go-version: '>=1.25.0'
       - run: go build
       - run: go test -v
         env:
@@ -34,10 +34,10 @@ jobs:
     name: Run linters
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version: '>=1.22.0'
+          go-version: '>=1.25.0'
       - name: Check Go sources are formatted
         run: |
           diffs="$(gofmt -d ./*.go)"
@@ -46,18 +46,21 @@ jobs:
             exit 1
           fi
       - run: go vet
-      - name: Install staticcheck
+      - name: Install staticcheck and govulncheck
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          staticcheck --version
-      - run: staticcheck ./
+          staticcheck -version
+          govulncheck -version
+      - run: staticcheck
+      - run: govulncheck
   action:
     name: Check action
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, '[skip action check]') && !contains(github.event.head_commit.message, 'bump up version:')"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run action
         uses: ./action/
         with:
